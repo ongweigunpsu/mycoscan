@@ -1,20 +1,36 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { numericToAlpha2, countryName } from '@/lib/countries';
+import { numericToAlpha2, countryName, continentOf } from '@/lib/countries';
 
 /**
- * Choropleth world map, drawn as plain SVG.
+ * World map of visits, drawn as plain SVG.
  *
  * Country outlines come from the world-atlas TopoJSON on a CDN, the same
  * pattern the scanner uses for its model file, so nothing is added to
  * package.json and nothing large is committed to the repo. The TopoJSON
  * is decoded here in about thirty lines rather than pulling in a library.
  *
- * Colour is one hue running light to dark, scaled by log of the visit
- * count. A single hue is the right encoding for a magnitude, and the log
- * keeps one dominant country from flattening everywhere else to white.
+ * Colour carries two things. Hue says which continent a country is in,
+ * using the six colours below. Depth says how many views it has, on a
+ * log scale so one dominant country does not wash out the rest. The six
+ * hues were checked pairwise for separation under normal vision and
+ * under simulated deuteranopia, protanopia and tritanopia. The two pale
+ * ones (Asia, Oceania) have low contrast against the land grey, which is
+ * why every visited country also gets an outline in its full hue, and
+ * why the same figures are in the legend and the hover label.
  */
+
+export const REGIONS = [
+  { name: 'North America', colour: '#1E407C' },
+  { name: 'South America', colour: '#3F8F5B' },
+  { name: 'Europe', colour: '#9B5FC0' },
+  { name: 'Africa', colour: '#8E2440' },
+  { name: 'Asia', colour: '#E8A21A' },
+  { name: 'Oceania', colour: '#6CCBD8' },
+];
+const REGION_COLOUR = Object.fromEntries(REGIONS.map((r) => [r.name, r.colour]));
+const OTHER_COLOUR = '#6B7A8D';
 
 const TOPO_URL =
   'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
@@ -25,9 +41,16 @@ const LAT_MIN = -56;
 const W = 1000;
 const H = 460;
 
-// Light to dark, single hue. Matches the site's blues.
-const RAMP = ['#EAF1F9', '#C6D9EE', '#95B8DE', '#5E8FC8', '#2F63A8', '#143C72'];
-const EMPTY = '#F0F2F5';
+const LAND = '#E4E9EF';
+const BORDER = '#FCFCFD';
+
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+function mix(from, to, t) {
+  const a = hex(from);
+  const b = hex(to);
+  const v = a.map((x, i) => Math.round(x + (b[i] - x) * t));
+  return `rgb(${v[0]},${v[1]},${v[2]})`;
+}
 
 function decodeTopology(topo) {
   const [sx, sy] = topo.transform.scale;
@@ -142,19 +165,40 @@ export default function WorldMap({ byCountry }) {
     return { counts: c, max: m };
   }, [byCountry]);
 
-  const colourFor = (code) => {
+  const hueFor = (code) => REGION_COLOUR[continentOf(code)] || OTHER_COLOUR;
+
+  // 55% of the hue for a single view, rising to the full hue at the
+  // busiest country.
+  const fillFor = (code) => {
     const n = counts[code];
-    if (!n) return EMPTY;
-    if (max <= 1) return RAMP[RAMP.length - 1];
-    const t = Math.log(n) / Math.log(max);
-    return RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(t * (RAMP.length - 1)))];
+    if (!n) return LAND;
+    const t = max <= 1 ? 1 : Math.log(n) / Math.log(max);
+    return mix(LAND, hueFor(code), 0.55 + 0.45 * t);
   };
+
+  const onMove = (e, code) => {
+    const box = wrapRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const x = e.clientX - box.left;
+    setHover({
+      code,
+      views: counts[code] || 0,
+      x,
+      y: e.clientY - box.top,
+      flip: x > box.width - 200,
+    });
+  };
+
+  // Visited countries are drawn last so their outlines sit on top.
+  const ordered = shapes
+    ? [...shapes].sort((p, q) => (counts[p.code] ? 1 : 0) - (counts[q.code] ? 1 : 0))
+    : null;
 
   if (failed) {
     return (
       <p className="map-note">
-        The map outlines could not be loaded. The country table below still
-        shows every figure.
+        The map outlines could not be loaded. The figures by continent are
+        listed below.
       </p>
     );
   }
@@ -172,40 +216,40 @@ export default function WorldMap({ byCountry }) {
         role="img"
         aria-label={`World map of visits across ${Object.keys(counts).length} countries`}
       >
-        <rect x="0" y="0" width={W} height={H} fill="transparent" />
-        {shapes.map((s) => (
-          <path
-            key={s.code}
-            d={s.d}
-            fill={colourFor(s.code)}
-            stroke="#FFFFFF"
-            strokeWidth="0.5"
-            onMouseEnter={() =>
-              setHover({ code: s.code, views: counts[s.code] || 0 })
-            }
-            onMouseLeave={() => setHover(null)}
-          />
-        ))}
+        {ordered.map((s) => {
+          const visited = Boolean(counts[s.code]);
+          return (
+            <path
+              key={s.code}
+              d={s.d}
+              className={visited ? 'is-visited' : undefined}
+              fill={fillFor(s.code)}
+              stroke={visited ? hueFor(s.code) : BORDER}
+              strokeWidth={visited ? 0.8 : 0.5}
+              strokeLinejoin="round"
+              onMouseMove={visited ? (e) => onMove(e, s.code) : undefined}
+              onMouseLeave={visited ? () => setHover(null) : undefined}
+            />
+          );
+        })}
       </svg>
 
       {hover && (
-        <div className="map-tooltip" role="status">
+        <div
+          className="map-tooltip"
+          role="status"
+          style={{
+            left: hover.x,
+            top: hover.y,
+            transform: hover.flip ? 'translate(calc(-100% - 14px), 14px)' : 'translate(14px, 14px)',
+          }}
+        >
           <strong>{countryName(hover.code)}</strong>
           <span>
-            {hover.views === 0
-              ? 'no visits yet'
-              : `${hover.views.toLocaleString()} view${hover.views === 1 ? '' : 's'}`}
+            {`${hover.views.toLocaleString()} view${hover.views === 1 ? '' : 's'} · ${continentOf(hover.code)}`}
           </span>
         </div>
       )}
-
-      <div className="map-legend">
-        <span className="map-legend-label">Fewer</span>
-        {RAMP.map((c) => (
-          <i key={c} style={{ background: c }} />
-        ))}
-        <span className="map-legend-label">More</span>
-      </div>
     </div>
   );
 }
