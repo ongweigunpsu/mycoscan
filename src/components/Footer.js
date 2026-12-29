@@ -8,14 +8,6 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer-inner">
         <div className="footer-top">
-          <div className="footer-brand">
-            <div className="name">MycoScan</div>
-            <p>
-              An open-access platform for mushroom disease data, AI-assisted
-              identification, and integrated pest management decision support —
-              advancing sustainable mushroom cultivation worldwide.
-            </p>
-          </div>
           <div className="footer-qr">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
