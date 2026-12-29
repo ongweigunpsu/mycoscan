@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
+import Reach from '@/components/Reach';
 
 const DISEASES = [
   { code: 'H',  label: 'Healthy',          desc: 'baseline morphology',   color: '#2E8B6F', img: '/images/healthy.jpg' },
@@ -68,31 +69,9 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-stats">
-          <div className="hero-stats-inner">
-            <div className="hstat"><span className="num">98.7%</span><span className="lbl">Studio-set accuracy</span></div>
-            <div className="hstat"><span className="num">5</span><span className="lbl">Disease states</span></div>
-            <div className="hstat"><span className="num">3</span><span className="lbl">Sensor modalities</span></div>
-            <div className="hstat"><span className="num">Open</span><span className="lbl">CC BY-NC 4.0</span></div>
-          </div>
-          <p className="stat-caveat">
-            Accuracy measured on held-out studio imagery. The model is not
-            validated on production-room photographs, where performance is
-            substantially lower.{' '}
-            <Link href="/model-card">See the model card.</Link>
-          </p>
-        </div>
       </section>
 
-      {/* PARTNERS */}
-      <section className="partners">
-        <div className="partners-inner">
-          <span className="partners-label">A collaboration of</span>
-          <span className="partner-item">Penn State Mushroom Research Center</span>
-          <span className="partner-item">Dept. of Agricultural &amp; Biological Engineering</span>
-          <span className="partner-item">Dept. of Plant Pathology &amp; Environmental Microbiology</span>
-        </div>
-      </section>
+      <Reach />
 
       <Footer />
     </>
