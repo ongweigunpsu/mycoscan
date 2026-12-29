@@ -34,6 +34,10 @@ export default function PrivacyPage() {
               We remove GPS coordinates and camera serial numbers from
               contributed images before storing them.
             </li>
+            <li>
+              We count page views and the country each visit comes from. No IP
+              address, no cookie, nothing that follows you between sessions.
+            </li>
             <li>We do not sell data and we do not use it for advertising.</li>
             <li>
               Write to{' '}
@@ -95,6 +99,20 @@ export default function PrivacyPage() {
           </p>
 
           <p>
+            <strong>Visit statistics.</strong> We count page views so we can
+            report how far the platform reaches. For each view we store the
+            page, the time, the two-letter country code and the wider region,
+            and the website you arrived from if there was one. The country is
+            worked out at the network edge from the connecting address; that
+            address is never read by the platform and never stored. We set no
+            cookie and keep no identifier that links one visit to another, so
+            the records cannot be assembled into a profile or traced back to
+            you. A single marker in your browser's session storage, cleared
+            when you close the tab, stops a page reload counting twice. The
+            aggregate figures are public at <a href="/stats">/stats</a>.
+          </p>
+
+          <p>
             <strong>Technical logs.</strong> Our hosting and database providers
             generate operational logs that may include IP address, browser user
             agent, requested URL, and timestamp. These are used for security and
@@ -103,10 +121,12 @@ export default function PrivacyPage() {
           </p>
 
           <p>
-            <strong>What we do not collect.</strong> No advertising trackers, no
-            third-party analytics profiling, no payment information, and no
-            sensitive personal categories such as health, biometric, or
-            demographic data.
+            <strong>What we do not collect.</strong> No advertising trackers,
+            no third-party analytics service, no cross-site or cross-session
+            identifiers, no payment information, and no sensitive personal
+            categories such as health, biometric, or demographic data. The
+            visit statistics described above are collected by us and stay with
+            us; they are not shared with any analytics provider.
           </p>
 
           <h3>3. Why we process it</h3>
